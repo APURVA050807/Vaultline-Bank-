@@ -1,0 +1,13 @@
+{
+  "name": "vaultline-bank",
+  "version": "1.0.0",
+  "description": "Vaultline - a full-stack bank account management system",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "bcryptjs": "^2.4.3"
+  }
+}

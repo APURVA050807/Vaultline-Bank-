@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vaultline — Account Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<section id="authScreen" class="auth-screen">
+  <div class="auth-backdrop"></div>
+
+  <div class="vault-door" id="vaultDoor">
+    <div class="vault-leaf vault-leaf-left"></div>
+    <div class="vault-leaf vault-leaf-right"></div>
+
+    <div class="vault-card">
+      <div class="brand">
+        <span class="brand-mark">V</span>
+        <div class="brand-text">
+          <span class="brand-name">Vaultline</span>
+          <span class="brand-tag">Personal ledger &amp; accounts</span>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab is-active" data-tab="login" type="button">Open my account</button>
+        <button class="auth-tab" data-tab="create" type="button">Start a new account</button>
+      </div>
+
+      <!-- LOGIN -->
+      <form id="loginForm" class="auth-form" autocomplete="off">
+        <label class="field">
+          <span class="field-label">Account number</span>
+          <input class="field-input mono" type="text" inputmode="numeric" name="accNo" placeholder="1001" required />
+        </label>
+
+        <div class="field">
+          <span class="field-label">PIN</span>
+          <div class="dial" id="loginDial" data-target="loginPin">
+            <div class="dial-display mono" id="loginPinDisplay">
+              <span class="dial-dot" data-i="0"></span>
+              <span class="dial-dot" data-i="1"></span>
+              <span class="dial-dot" data-i="2"></span>
+              <span class="dial-dot" data-i="3"></span>
+              <span class="dial-dot" data-i="4"></span>
+              <span class="dial-dot" data-i="5"></span>
+            </div>
+            <div class="dial-pad" id="loginPad"></div>
+            <button type="button" class="dial-clear" data-clear="loginPin">Clear</button>
+          </div>
+          <input type="hidden" name="pin" id="loginPin" />
+        </div>
+
+        <p class="form-error" id="loginError" role="alert"></p>
+
+        <button class="btn-primary" type="submit">
+          <span>Turn the dial</span>
+        </button>
+      </form>
+
+      <!-- CREATE -->
+      <form id="createForm" class="auth-form is-hidden" autocomplete="off">
+        <label class="field">
+          <span class="field-label">Full name</span>
+          <input class="field-input" type="text" name="name" placeholder="Asha Mehta" required minlength="2" />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Opening deposit (₹)</span>
+          <input class="field-input mono" type="number" name="initialDeposit" placeholder="0" min="0" step="0.01" value="0" />
+        </label>
+
+        <div class="field">
+          <span class="field-label">Set a 4–6 digit PIN</span>
+          <div class="dial" id="createDial" data-target="createPin">
+            <div class="dial-display mono" id="createPinDisplay">
+              <span class="dial-dot" data-i="0"></span>
+              <span class="dial-dot" data-i="1"></span>
+              <span class="dial-dot" data-i="2"></span>
+              <span class="dial-dot" data-i="3"></span>
+              <span class="dial-dot" data-i="4"></span>
+              <span class="dial-dot" data-i="5"></span>
+            </div>
+            <div class="dial-pad" id="createPad"></div>
+            <button type="button" class="dial-clear" data-clear="createPin">Clear</button>
+          </div>
+          <input type="hidden" name="pin" id="createPin" />
+        </div>
+
+        <p class="form-error" id="createError" role="alert"></p>
+
+        <button class="btn-primary" type="submit">
+          <span>Cast the account</span>
+        </button>
+      </form>
+
+      <button class="admin-link" id="adminLink" type="button">Staff ledger view →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dashboard" class="dashboard is-hidden">
+  <nav class="sidebar">
+    <div class="brand brand-compact">
+      <span class="brand-mark">V</span>
+      <span class="brand-name">Vaultline</span>
+    </div>
+
+    <div class="side-section">
+      <span class="side-label">Account</span>
+      <button class="side-link is-active" data-view="overview" type="button">Overview</button>
+      <button class="side-link" data-view="move" type="button">Move money</button>
+      <button class="side-link" data-view="ledger" type="button">Ledger</button>
+      <button class="side-link" data-view="settings" type="button">Settings</button>
+    </div>
+
+    <div class="side-foot">
+      <div class="holder">
+        <span class="holder-name" id="sideHolderName">—</span>
+        <span class="holder-acc mono" id="sideHolderAcc">—</span>
+      </div>
+      <button class="logout-btn" id="logoutBtn" type="button">Sign out</button>
+    </div>
+  </nav>
+
+  <main class="ledger-pane">
+
+    <!-- OVERVIEW -->
+    <div class="view is-active" data-view="overview">
+      <header class="view-head">
+        <div>
+          <span class="eyebrow">Balance as of today</span>
+          <h1 class="balance-figure"><span class="rupee">₹</span><span id="balanceFigure">0.00</span></h1>
+        </div>
+        <div class="stamp" id="lastStamp" aria-hidden="true"></div>
+      </header>
+
+      <div class="quick-actions">
+        <button class="quick-action" data-jump="move" data-prefill="deposit" type="button">
+          <span class="qa-icon qa-icon-credit">+</span>
+          <span class="qa-text">Deposit</span>
+        </button>
+        <button class="quick-action" data-jump="move" data-prefill="withdraw" type="button">
+          <span class="qa-icon qa-icon-debit">−</span>
+          <span class="qa-text">Withdraw</span>
+        </button>
+        <button class="quick-action" data-jump="move" data-prefill="transfer" type="button">
+          <span class="qa-icon qa-icon-transfer">⇄</span>
+          <span class="qa-text">Transfer</span>
+        </button>
+      </div>
+
+      <h2 class="section-title">Recent entries</h2>
+      <div class="ledger-table-wrap">
+        <table class="ledger-table" id="recentTable">
+          <thead>
+            <tr><th>Date</th><th>Entry</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>
+          </thead>
+          <tbody id="recentBody"></tbody>
+        </table>
+        <p class="empty-note is-hidden" id="recentEmpty">No entries yet. Your first deposit will open the ledger.</p>
+      </div>
+    </div>
+
+    <!-- MOVE MONEY -->
+    <div class="view" data-view="move">
+      <header class="view-head view-head-simple">
+        <span class="eyebrow">Move money</span>
+        <h1 class="view-title">Deposit, withdraw or transfer</h1>
+      </header>
+
+      <div class="move-tabs">
+        <button class="move-tab is-active" data-move="deposit" type="button">Deposit</button>
+        <button class="move-tab" data-move="withdraw" type="button">Withdraw</button>
+        <button class="move-tab" data-move="transfer" type="button">Transfer</button>
+      </div>
+
+      <form class="move-form" id="depositForm" data-move="deposit">
+        <label class="field">
+          <span class="field-label">Amount to deposit (₹)</span>
+          <input class="field-input mono" type="number" min="0.01" step="0.01" name="amount" required />
+        </label>
+        <button class="btn-primary btn-credit" type="submit"><span>Deposit funds</span></button>
+      </form>
+
+      <form class="move-form is-hidden" id="withdrawForm" data-move="withdraw">
+        <label class="field">
+          <span class="field-label">Amount to withdraw (₹)</span>
+          <input class="field-input mono" type="number" min="0.01" step="0.01" name="amount" required />
+        </label>
+        <button class="btn-primary btn-debit" type="submit"><span>Withdraw funds</span></button>
+      </form>
+
+      <form class="move-form is-hidden" id="transferForm" data-move="transfer">
+        <label class="field">
+          <span class="field-label">Recipient account number</span>
+          <input class="field-input mono" type="text" inputmode="numeric" name="toAccNo" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Amount to send (₹)</span>
+          <input class="field-input mono" type="number" min="0.01" step="0.01" name="amount" required />
+        </label>
+        <button class="btn-primary" type="submit"><span>Send transfer</span></button>
+      </form>
+
+      <p class="form-error" id="moveError" role="alert"></p>
+    </div>
+
+    <!-- LEDGER -->
+    <div class="view" data-view="ledger">
+      <header class="view-head view-head-simple">
+        <span class="eyebrow">Full history</span>
+        <h1 class="view-title">Ledger</h1>
+      </header>
+      <div class="ledger-table-wrap">
+        <table class="ledger-table" id="fullTable">
+          <thead>
+            <tr><th>Date</th><th>Entry</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>
+          </thead>
+          <tbody id="fullBody"></tbody>
+        </table>
+        <p class="empty-note is-hidden" id="fullEmpty">No entries yet.</p>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="view" data-view="settings">
+      <header class="view-head view-head-simple">
+        <span class="eyebrow">Account</span>
+        <h1 class="view-title">Settings</h1>
+      </header>
+
+      <form class="move-form" id="nameForm">
+        <label class="field">
+          <span class="field-label">Name on account</span>
+          <input class="field-input" type="text" name="name" minlength="2" required />
+        </label>
+        <button class="btn-primary" type="submit"><span>Save name</span></button>
+      </form>
+      <p class="form-note" id="nameNote"></p>
+
+      <h3 class="section-title" style="margin-top:40px;">Change PIN</h3>
+      <form class="move-form" id="pinForm" autocomplete="off">
+        <div class="field">
+          <span class="field-label">Current PIN</span>
+          <div class="dial dial-inline" id="currentPinDial" data-target="currentPinInput">
+            <div class="dial-display mono" id="currentPinDisplay">
+              <span class="dial-dot" data-i="0"></span>
+              <span class="dial-dot" data-i="1"></span>
+              <span class="dial-dot" data-i="2"></span>
+              <span class="dial-dot" data-i="3"></span>
+              <span class="dial-dot" data-i="4"></span>
+              <span class="dial-dot" data-i="5"></span>
+            </div>
+            <div class="dial-pad" id="currentPinPad"></div>
+            <button type="button" class="dial-clear" data-clear="currentPinInput">Clear</button>
+          </div>
+          <input type="hidden" id="currentPinInput" />
+        </div>
+
+        <div class="field">
+          <span class="field-label">New PIN (4–6 digits)</span>
+          <div class="dial dial-inline" id="newPinDial" data-target="newPinInput">
+            <div class="dial-display mono" id="newPinDisplay">
+              <span class="dial-dot" data-i="0"></span>
+              <span class="dial-dot" data-i="1"></span>
+              <span class="dial-dot" data-i="2"></span>
+              <span class="dial-dot" data-i="3"></span>
+              <span class="dial-dot" data-i="4"></span>
+              <span class="dial-dot" data-i="5"></span>
+            </div>
+            <div class="dial-pad" id="newPinPad"></div>
+            <button type="button" class="dial-clear" data-clear="newPinInput">Clear</button>
+          </div>
+          <input type="hidden" id="newPinInput" />
+        </div>
+
+        <p class="form-error" id="pinError" role="alert"></p>
+        <button class="btn-primary" type="submit"><span>Update PIN</span></button>
+      </form>
+
+      <div class="danger-zone">
+        <h3>Close account</h3>
+        <p>This permanently removes the account. The account number is retired and will never be reissued.</p>
+        <form id="closeForm" class="close-form">
+          <div class="dial dial-inline" id="closeDial" data-target="closePin">
+            <div class="dial-display mono" id="closePinDisplay">
+              <span class="dial-dot" data-i="0"></span>
+              <span class="dial-dot" data-i="1"></span>
+              <span class="dial-dot" data-i="2"></span>
+              <span class="dial-dot" data-i="3"></span>
+              <span class="dial-dot" data-i="4"></span>
+              <span class="dial-dot" data-i="5"></span>
+            </div>
+            <div class="dial-pad" id="closePad"></div>
+          </div>
+          <input type="hidden" name="pin" id="closePin" />
+          <button class="btn-danger" type="submit">Confirm close account</button>
+        </form>
+      </div>
+    </div>
+
+  </main>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
